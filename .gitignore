@@ -1,0 +1,8 @@
+*.env
+.env
+.env.*
+!.env.example
+*.dump
+downloads.json
+__pycache__/
+*.pyc

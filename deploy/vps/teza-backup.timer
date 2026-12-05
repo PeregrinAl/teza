@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily teza database backup
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+[Install]
+WantedBy=timers.target

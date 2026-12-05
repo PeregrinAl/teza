@@ -1,0 +1,8 @@
+[Unit]
+Description=Renew teza HTTPS certificate
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/teza/certbot/bin/certbot renew --quiet
+TimeoutStartSec=10min

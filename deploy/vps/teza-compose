@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+exec docker compose --env-file /etc/teza/compose.env -f /opt/teza/stack/compose.yaml "$@"

@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up teza PostgreSQL container
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/teza/backup.sh
+TimeoutStartSec=15min
+UMask=0077

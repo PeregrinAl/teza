@@ -1,0 +1,75 @@
+name: teza
+services:
+  db:
+    image: ${DB_IMAGE:?Set DB_IMAGE}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: teza
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD}
+      APP_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-teza.sh:ro
+    networks: [database]
+    mem_limit: 768m
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=50]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d teza']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    logging: {driver: local, options: {max-size: 10m, max-file: '3'}}
+  backend:
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/teza
+      POSTGRES_USER: teza
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      EDITOR_USERNAME: editor
+      EDITOR_PASSWORD: ${EDITOR_PASSWORD:?Set EDITOR_PASSWORD}
+      SESSION_COOKIE_SECURE: 'false'
+    ports: ['127.0.0.1:8080:8080']
+    networks: [database, application]
+    depends_on:
+      db: {condition: service_healthy}
+    mem_limit: 1536m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8080/actuator/health/readiness]
+      interval: 10s
+      timeout: 3s
+      start_period: 40s
+      retries: 12
+    logging: {driver: local, options: {max-size: 10m, max-file: '3'}}
+  web:
+    image: ${WEB_IMAGE:?Set WEB_IMAGE}
+    restart: unless-stopped
+    command: [-c, /etc/teza/nginx/nginx.conf]
+    ports: ['80:8080', '443:8443', '127.0.0.1:8090:8081']
+    volumes:
+      - ./nginx:/etc/teza/nginx:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/lib/teza/acme:/var/lib/teza/acme:ro
+    networks: [application]
+    depends_on:
+      backend: {condition: service_healthy}
+    mem_limit: 128m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8081/]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging: {driver: local, options: {max-size: 10m, max-file: '3'}}
+volumes:
+  postgres-data:
+networks:
+  database: {internal: true}
+  application: {}
