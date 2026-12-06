@@ -114,7 +114,11 @@ python3 verify-limits.py
 ## Данные, обновление и восстановление
 
 `/etc/teza/compose.env` (root:600) содержит пароли и версии образов;
-`.env.example` показывает имена переменных. LLM пока не интегрирован.
+`.env.example` показывает имена переменных. Novita настраивается переменными LLM_* из `.env.example` и передаётся только
+backend. При первом включении синхронизировать `compose.yaml` в `/opt/teza/stack`,
+сохранить защищённую копию compose.env, добавить LLM_* без изменения паролей,
+DB_IMAGE и тома. Проверить `teza-compose config --quiet`; затем обычный релиз.
+Для разрешённых платных вызовов нужен LLM_ALLOW_PAID=true; fallback отсутствует.
 `teza_postgres-data` — именованный том БД; `/opt/teza/stack` — конфигурация.
 Не использовать `down -v`, `volume rm` и очистку volumes при обновлении.
 
