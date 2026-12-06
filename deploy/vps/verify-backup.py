@@ -13,7 +13,7 @@ def db(*args, **kwargs):
 
 def fingerprint(database):
     result = []
-    for table in ('questions', 'analysis_cases'):
+    for table in ('questions', 'analysis_cases', 'arguments', 'argument_relations'):
         exists = db('psql', '-U', 'postgres', '-d', database, '-Atc',
                     f"select to_regclass('public.{table}') is not null", capture_output=True, text=True).stdout.strip()
         if exists == 't':
@@ -34,7 +34,7 @@ def verify(dump):
                '--no-owner', '--no-acl', '--exit-on-error', stdin=stream)
         if fingerprint(name) != expected:
             raise RuntimeError('Restored questions differ; check for concurrent edits and retry')
-        print('PASS: independent database restored; question and analysis counts/full row digests match')
+        print('PASS: independent database restored; question, analysis and graph counts/full row digests match')
     finally:
         db('dropdb', '-U', 'postgres', name)
 
