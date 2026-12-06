@@ -12,10 +12,16 @@ def db(*args, **kwargs):
 
 
 def fingerprint(database):
-    result = db('psql', '-U', 'postgres', '-d', database, '-Atc',
-                "select count(*) || ':' || md5(coalesce(jsonb_agg(to_jsonb(q) order by id)::text, '[]')) from questions q",
-                capture_output=True, text=True)
-    return result.stdout.strip()
+    result = []
+    for table in ('questions', 'analysis_cases'):
+        exists = db('psql', '-U', 'postgres', '-d', database, '-Atc',
+                    f"select to_regclass('public.{table}') is not null", capture_output=True, text=True).stdout.strip()
+        if exists == 't':
+            value = db('psql', '-U', 'postgres', '-d', database, '-Atc',
+                       f"select count(*) || ':' || md5(coalesce(jsonb_agg(to_jsonb(q) order by id)::text, '[]')) from {table} q",
+                       capture_output=True, text=True).stdout.strip()
+            result.append((table, value))
+    return result
 
 
 def verify(dump):
@@ -28,7 +34,7 @@ def verify(dump):
                '--no-owner', '--no-acl', '--exit-on-error', stdin=stream)
         if fingerprint(name) != expected:
             raise RuntimeError('Restored questions differ; check for concurrent edits and retry')
-        print('PASS: independent database restored; question count and full row digest match')
+        print('PASS: independent database restored; question and analysis counts/full row digests match')
     finally:
         db('dropdb', '-U', 'postgres', name)
 

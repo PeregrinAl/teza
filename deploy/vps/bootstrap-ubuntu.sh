@@ -28,12 +28,7 @@ systemctl enable --now docker.service
 if [[ ! -x /opt/teza/certbot/bin/certbot ]]; then python3 -m venv /opt/teza/certbot; fi
 /opt/teza/certbot/bin/pip install --disable-pip-version-check certbot==5.10.0
 install -d -m 755 /etc/ssh/sshd_config.d
-cat > /etc/ssh/sshd_config.d/00-teza-key-only.conf <<'SSH'
-PubkeyAuthentication yes
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitRootLogin prohibit-password
-SSH
+install -m 644 "$(dirname -- "$0")/ssh-key-only.conf" /etc/ssh/sshd_config.d/00-teza-key-only.conf
 /usr/sbin/sshd -t
 systemctl reload ssh.service
 ufw allow 22/tcp

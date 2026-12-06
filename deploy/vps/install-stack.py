@@ -59,9 +59,11 @@ def install(snapshot, public_ip):
     run([compose, 'up', '-d', '--wait'])
     helpers = Path('/usr/local/lib/teza')
     helpers.mkdir(parents=True, exist_ok=True)
-    for filename in ('reload-web.sh', 'backup.sh'):
+    for filename in ('reload-web.sh', 'backup.sh', 'update-stack.py', 'deploy-release.py'):
         shutil.copyfile(templates / filename, helpers / filename)
         (helpers / filename).chmod(0o755)
+    shutil.copyfile(templates / 'teza-release', '/usr/local/bin/teza-release')
+    Path('/usr/local/bin/teza-release').chmod(0o755)
     for filename in ('teza-certbot.service', 'teza-certbot.timer', 'teza-backup.service', 'teza-backup.timer'):
         shutil.copyfile(templates / filename, Path('/etc/systemd/system') / filename)
     run(['systemctl', 'daemon-reload'])
