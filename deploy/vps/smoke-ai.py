@@ -60,10 +60,19 @@ token = request('/auth/csrf')
 request('/auth/login', 'POST', {'username':config.get('EDITOR_USERNAME','editor'), 'password':config['EDITOR_PASSWORD']}, status=204, form=True)
 token = request('/auth/csrf')
 marker = Path('/root/teza-ai-smoke.json')
-assert not marker.exists(), 'Acceptance already started: inspect saved map IDs instead of repeating paid calls'
-a = request('/knowledge/maps', 'POST', {'questionTitle':'Синтетическая AI-проверка: стоит ли сначала испытывать городские изменения в пилотном районе?'}, status=201)
-marker.write_text(json.dumps({'a':a['id']})); marker.chmod(0o600)
-a = start(a, 'generate')
+if marker.exists():
+    assert '--resume' in sys.argv, 'Acceptance already started; resume explicitly without repeating generation'
+    saved = json.loads(marker.read_text())
+    assert not saved.get('resumed') and not saved.get('b'), 'Resume already used; inspect existing maps instead of repeating paid calls'
+    saved['resumed'] = True
+    marker.write_text(json.dumps(saved))
+    a = request('/knowledge/maps/' + saved['a'])
+    assert a['arguments'] and all(x['origin']=='ai' for x in a['arguments'])
+    print('PASS: reused previously saved generation; no repeated chat call', flush=True)
+else:
+    a = request('/knowledge/maps', 'POST', {'questionTitle':'Синтетическая AI-проверка: стоит ли сначала испытывать городские изменения в пилотном районе?'}, status=201)
+    marker.write_text(json.dumps({'a':a['id']})); marker.chmod(0o600)
+    a = start(a, 'generate')
 assert 1 <= len(a['arguments']) <= 6 and all(x['origin']=='ai' for x in a['arguments'])
 assert len(a['relations']) <= 12
 before = list(a['arguments'])
@@ -73,7 +82,7 @@ assert any(x['origin']=='social' for x in a['arguments'])
 assert request('/knowledge/maps/'+a['id']) == a
 sample = before[0]
 b = request('/knowledge/maps', 'POST', {'questionTitle':'Синтетическая AI-проверка: как проверить последствия пилотного решения?'}, status=201)
-marker.write_text(json.dumps({'a':a['id'],'b':b['id'],'questionId':a['questionId']}))
+marker.write_text(json.dumps({'a':a['id'],'b':b['id'],'questionId':a['questionId'],'resumed':'--resume' in sys.argv}))
 b = request('/knowledge/maps/'+b['id']+'/arguments', 'POST', {'version':b['version'], **{k:sample[k] for k in ('conclusion','premises','conditions')} })
 wait(b['id'])
 assert request('/knowledge/public/arguments/'+sample['id']+'/similar', anonymous=True)==[]

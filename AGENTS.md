@@ -112,3 +112,32 @@
   Ключи не помещать в Git; разрешения на использование не выдумывать.
 - Не объявлять текст анонимным только потому, что удалены имена. Правила
   допустимости корпуса и ограничений статистики — в `docs/RESEARCH-DATA.md`.
+
+## KNOW-03, Novita AI, 2026-12-06
+
+- Реальные AI-сценарии реализованы в KnowledgeApp/realStore и существующем
+  backend: генерация origin=ai, извлечение origin=social + extraction_method=ai,
+  cached embeddings и публичная similar_to. См. docs/specs/007-novita-ai.md.
+- На VPS backend 932805496c6a3f2b0fc431dea500a97f4d72f563, web UI f3662da.
+  Web main 36907f8 дополнительно обновляет только generated-контракт (HTTP 202).
+  CI backend: 47678737124, 44 теста на PG16 и PG18; web: 18 unit/14 e2e.
+- Novita: qwen/qwen3-vl-plus и baai/bge-m3, LLM_PROVIDER=novita,
+  LLM_ALLOW_PAID=true явно разрешено пользователем для этих моделей.
+  Ключ только в локальном backend/.env и /etc/teza/compose.env; не выводить.
+  Пользовательская незакоммиченная строка LLM_EMB_MODEL в .env.example сохранена.
+- Сеть VPS требует коротких ответов embeddings: по одному доводу, до 12 за
+  задание; новое HTTP/1.1 соединение, явный User-Agent, async future deadline
+  на весь ответ, без повторов. Каждый готовый вектор кэшируется сразу.
+- Из-за медленной доставки полного образа финальная версия собрана на VPS
+  из точного CI JAR (SHA256 e7ce042058f77066fa423a99965bf761eede1ffb9748f62c38306648cf039a52)
+  поверх ранее проверенного runtime-образа a467900. Образ tagged 9328054,
+  provenance /etc/teza/backend-artifact.json. Проверен hash JAR до сборки,
+  Maven/Node на VPS не устанавливались. Обновление через существующий
+  update-stack.py с backup/health. Следующие обычные teza-release совместимы.
+- Реальный HTTPS-прогон: сохранены 5 AI + 2 social довода, 7 embeddings;
+  похожесть и переход к другому public-вопросу, снятие из public и повторное
+  чтение прошли. Synthetic smoke ID хранится /root/teza-ai-smoke.json,
+  карты оставлены private. Не повторять chat-генерацию при диагностике.
+- Backup до интеграции и CI artifacts/временные helpers находятся в приватном
+  workspace/.local/novita. На сервере сделаны обычные backups перед обновлениями.
+  Старые пользовательские данные, пароли, HTTPS и ограничения сохранены.
